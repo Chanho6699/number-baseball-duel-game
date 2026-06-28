@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1대1 숫자야구 대전</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚾ 1대1 숫자야구 대전 ⚾</h1>
+            <p class="subtitle" id="subtitle">난이도를 선택해주세요!</p>
+        </header>
+
+        <!-- 레벨 선택 모달 -->
+        <div id="levelSelectModal" class="level-modal">
+            <div class="level-modal-content">
+                <h2>난이도 선택</h2>
+                <p style="text-align: center; color: #666; margin-bottom: 30px;">
+                    각자 숫자를 정하고 서로 맞춰보세요! 먼저 맞추는 쪽이 승리합니다!
+                </p>
+                <div class="level-options">
+                    <div class="level-card" data-level="easy">
+                        <div class="level-icon">😊</div>
+                        <h3>쉬움 (Easy)</h3>
+                        <ul>
+                            <li>3자리 숫자</li>
+                            <li>중복 허용</li>
+                            <li>힌트 자주 제공</li>
+                        </ul>
+                        <button class="btn-select-level">선택</button>
+                    </div>
+                    <div class="level-card" data-level="normal">
+                        <div class="level-icon">😐</div>
+                        <h3>보통 (Normal)</h3>
+                        <ul>
+                            <li>4자리 숫자</li>
+                            <li>중복 없음</li>
+                            <li>아이템 제공</li>
+                        </ul>
+                        <button class="btn-select-level">선택</button>
+                    </div>
+                    <div class="level-card" data-level="hard">
+                        <div class="level-icon">😤</div>
+                        <h3>어려움 (Hard)</h3>
+                        <ul>
+                            <li>5자리 숫자</li>
+                            <li>중복 없음</li>
+                            <li>아이템 제공</li>
+                        </ul>
+                        <button class="btn-select-level">선택</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 성격 선택 모달 -->
+        <div id="personalitySelectModal" class="level-modal hidden">
+            <div class="level-modal-content">
+                <h2>AI 성격 선택</h2>
+                <p style="text-align: center; color: #666; margin-bottom: 30px;">
+                    어떤 AI와 대결하고 싶나요?
+                </p>
+                <div class="level-options">
+                    <div class="level-card" data-personality="genius">
+                        <div class="level-icon">🧠</div>
+                        <h3>수학 천재 AI</h3>
+                        <ul>
+                            <li>논리적인 대사</li>
+                            <li>확률 언급</li>
+                            <li>분석형 AI</li>
+                        </ul>
+                        <button class="btn-select-personality">선택</button>
+                    </div>
+                    <div class="level-card" data-personality="detective">
+                        <div class="level-icon">🔍</div>
+                        <h3>추리 소설 탐정</h3>
+                        <ul>
+                            <li>추리 소설 톤</li>
+                            <li>패턴 분석</li>
+                            <li>도전적인 말투</li>
+                        </ul>
+                        <button class="btn-select-personality">선택</button>
+                    </div>
+                    <div class="level-card" data-personality="friend">
+                        <div class="level-icon">😄</div>
+                        <h3>친한 친구</h3>
+                        <ul>
+                            <li>편안한 말투</li>
+                            <li>친근한 분위기</li>
+                            <li>재밌는 대화</li>
+                        </ul>
+                        <button class="btn-select-personality">선택</button>
+                    </div>
+                    <div class="level-card" data-personality="park">
+                        <div class="level-icon">😑</div>
+                        <h3>박명수</h3>
+                        <ul>
+                            <li>우울한 말투</li>
+                            <li>불만스러운 반응</li>
+                            <li>유머러스</li>
+                        </ul>
+                        <button class="btn-select-personality">선택</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 메인 컨텐츠 (2단 레이아웃) -->
+        <div class="main-content-duel" id="mainContent" style="display: none;">
+            <!-- 왼쪽: 야구 전광판 -->
+            <div class="scoreboard-section">
+                <div class="scoreboard-header">
+                    <h2>⚾ 스코어보드 ⚾</h2>
+                    <button id="newGameBtn" class="btn-new-game">새 게임</button>
+                </div>
+                
+                <div class="scoreboard">
+                    <div class="game-info">
+                        <div class="info-item">
+                            <span class="info-label">난이도</span>
+                            <span id="sbLevel" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">자릿수</span>
+                            <span id="sbDigits" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">현재 차례</span>
+                            <span id="sbTurn" class="info-value turn-user">-</span>
+                        </div>
+                    </div>
+
+                    <div class="players-section">
+                        <!-- 사용자 섹션 -->
+                        <div class="player-card player-user">
+                            <div class="player-header">
+                                <h3>👤 사용자</h3>
+                                <span class="attempt-count" id="userAttempts">0회</span>
+                            </div>
+                            <div class="player-score">
+                                <div class="score-display">
+                                    <span class="score-label">S</span>
+                                    <span class="score-value strike-value" id="userStrikes">0</span>
+                                </div>
+                                <div class="score-display">
+                                    <span class="score-label">B</span>
+                                    <span class="score-value ball-value" id="userBalls">0</span>
+                                </div>
+                            </div>
+                            <div class="last-guess">
+                                <div class="guess-label">마지막 추측</div>
+                                <div class="guess-value" id="userLastGuess">-</div>
+                            </div>
+                            <div class="guess-history" id="userHistory">
+                                <div class="history-label">추측 기록</div>
+                                <div class="history-list" id="userHistoryList"></div>
+                            </div>
+                        </div>
+
+                        <!-- AI 섹션 -->
+                        <div class="player-card player-ai">
+                            <div class="player-header">
+                                <h3>🤖 AI</h3>
+                                <span class="attempt-count" id="aiAttempts">0회</span>
+                            </div>
+                            <div class="player-score">
+                                <div class="score-display">
+                                    <span class="score-label">S</span>
+                                    <span class="score-value strike-value" id="aiStrikes">0</span>
+                                </div>
+                                <div class="score-display">
+                                    <span class="score-label">B</span>
+                                    <span class="score-value ball-value" id="aiBalls">0</span>
+                                </div>
+                            </div>
+                            <div class="last-guess">
+                                <div class="guess-label">마지막 추측</div>
+                                <div class="guess-value" id="aiLastGuess">-</div>
+                            </div>
+                            <div class="guess-history" id="aiHistory">
+                                <div class="history-label">추측 기록</div>
+                                <div class="history-list" id="aiHistoryList"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="game-status" id="gameStatus">
+                        <div class="status-message">게임 준비 중...</div>
+                    </div>
+
+                    <!-- 힌트 표시 영역 -->
+                    <div class="hint-display-section" id="hintDisplaySection" style="display: none;">
+                        <div class="hint-display-box">
+                            <div class="hint-icon">💡</div>
+                            <div class="hint-content">
+                                <div class="hint-label">AI 숫자 힌트</div>
+                                <div class="hint-text" id="hintText">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 아이템 영역 -->
+                    <div class="items-section" id="itemsSection" style="display: none;">
+                        <h3 class="items-title">📦 아이템</h3>
+                        <div class="items-grid">
+                            <button class="item-btn" id="hintItem" onclick="useItem('hint')">
+                                <span class="item-icon">💡</span>
+                                <span class="item-name">힌트</span>
+                                <span class="item-count" id="hintCount">0</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 업적 영역 -->
+                    <div class="achievements-section" id="achievementsSection">
+                        <h3 class="achievements-title">🏆 업적</h3>
+                        <div class="achievements-list" id="achievementsList">
+                            <div class="achievement-item" id="achievementGenius">
+                                <span class="achievement-icon">🧠</span>
+                                <span class="achievement-name">두뇌 풀가동</span>
+                                <span class="achievement-desc">4턴 안에 맞추기</span>
+                            </div>
+                            <div class="achievement-item" id="achievementWinStreak">
+                                <span class="achievement-icon">🔥</span>
+                                <span class="achievement-name">연승 스택</span>
+                                <span class="achievement-desc">연속 3판 승리</span>
+                            </div>
+                            <div class="achievement-item" id="achievementNoHint">
+                                <span class="achievement-icon">🎯</span>
+                                <span class="achievement-name">노힌트</span>
+                                <span class="achievement-desc">힌트 안 쓰고 클리어</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 오른쪽: 챗봇 -->
+            <div class="chat-section">
+                <div class="chat-header">
+                    <h2>💬 챗봇</h2>
+                    <span class="bot-status">● 온라인</span>
+                </div>
+                
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message bot-message">
+                        <div class="message-avatar">🤖</div>
+                        <div class="message-content">
+                            <p>안녕하세요! 1대1 숫자야구 대전에 오신 것을 환영합니다! 😊<br>
+                            게임 방법:<br>
+                            1️⃣ 마음속으로 숫자를 생각해주세요 (작성하지 않습니다!)<br>
+                            2️⃣ AI가 당신의 숫자를 추측하면 스트라이크/볼을 입력하세요!<br>
+                            3️⃣ 당신도 AI의 숫자를 맞춰보세요!<br>
+                            4️⃣ 먼저 맞추는 쪽이 승리합니다! 🎉</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI 추측 결과 입력 UI (챗봇 영역 내 별도 카드) -->
+                <div id="aiResultInput" class="ai-result-input hidden">
+                    <div class="result-input-header">
+                        <h3>🤖 AI 추측 결과 입력</h3>
+                        <p id="aiGuessDisplay">AI 추측: <span id="aiGuessNumber">-</span></p>
+                    </div>
+                    <div class="result-input-body">
+                        <div class="input-group-result">
+                            <label>스트라이크 (S)</label>
+                            <input type="number" id="strikesInput" min="0" max="5" value="0" placeholder="0">
+                        </div>
+                        <div class="input-group-result">
+                            <label>볼 (B)</label>
+                            <input type="number" id="ballsInput" min="0" max="5" value="0" placeholder="0">
+                        </div>
+                        <button id="submitResultBtn" class="btn-submit-result">결과 입력</button>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="AI의 숫자를 맞추거나 메시지를 입력하세요..." maxlength="100">
+                    <button id="chatSendBtn" class="btn-chat-send">전송</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 홈런 애니메이션 오버레이 -->
+        <div id="homeRunAnimation" class="home-run-overlay hidden">
+            <div class="stadium">
+                <div class="batter">
+                    <div class="bat">⚾</div>
+                    <div class="person">👤</div>
+                </div>
+                <div class="ball">⚾</div>
+                <div class="fireworks">
+                    <div class="firework firework1">🎆</div>
+                    <div class="firework firework2">🎆</div>
+                    <div class="firework firework3">🎆</div>
+                    <div class="firework firework4">🎆</div>
+                </div>
+                <div class="home-run-text">
+                    <h1>HOME RUN!</h1>
+                    <p>홈런을 치셨습니다!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM 요소
+        const chatInput = document.getElementById('chatInput');
+        const chatSendBtn = document.getElementById('chatSendBtn');
+        const chatMessages = document.getElementById('chatMessages');
+        const levelSelectModal = document.getElementById('levelSelectModal');
+        const personalitySelectModal = document.getElementById('personalitySelectModal');
+        const mainContent = document.getElementById('mainContent');
+        const subtitle = document.getElementById('subtitle');
+        const currentLevel = document.getElementById('currentLevel');
+        const newGameBtn = document.getElementById('newGameBtn');
+
+        // 게임 상태
+        let currentGameLevel = null;
+        let currentPersonality = null;
+        let currentDigits = 4;
+        let userAnswerSet = false;
+        let gameOver = false;
+
+        // 레벨 선택
+        function selectLevel(level) {
+            levelSelectModal.classList.add('hidden');
+            currentGameLevel = level;
+            
+            // 성격 선택 모달 표시
+            personalitySelectModal.classList.remove('hidden');
+        }
+
+        // 성격 선택
+        function selectPersonality(personality) {
+            personalitySelectModal.classList.add('hidden');
+            mainContent.style.display = 'grid';
+            
+            currentPersonality = personality;
+            
+            const levelInfo = {
+                'easy': { name: '쉬움', digits: 3 },
+                'normal': { name: '보통', digits: 4 },
+                'hard': { name: '어려움', digits: 5 }
+            };
+            
+            const info = levelInfo[currentGameLevel];
+            currentDigits = info.digits;
+            userAnswerSet = false;
+            gameOver = false;
+            
+            // UI 업데이트
+            subtitle.textContent = `${info.digits}자리 숫자를 생각해보세요!`;
+            
+            // 새 게임 시작
+            startNewGame(currentGameLevel, personality);
+        }
+
+        // 전광판 업데이트
+        function updateScoreboard(data) {
+            if (!data) return;
+            
+            // 게임 정보 업데이트
+            const levelNames = { 'easy': '쉬움', 'normal': '보통', 'hard': '어려움' };
+            document.getElementById('sbLevel').textContent = levelNames[data.level] || '-';
+            document.getElementById('sbDigits').textContent = `${data.digits}자리`;
+            
+            // 차례 업데이트
+            const sbTurn = document.getElementById('sbTurn');
+            if (data.current_turn === 'user') {
+                sbTurn.textContent = '👤 사용자';
+                sbTurn.className = 'info-value turn-user';
+            } else if (data.current_turn === 'ai' || data.current_turn === 'waiting_result') {
+                sbTurn.textContent = '🤖 AI (결과 입력 대기)';
+                sbTurn.className = 'info-value turn-ai';
+            } else {
+                sbTurn.textContent = '-';
+            }
+            
+            // 사용자 정보 업데이트
+            document.getElementById('userAttempts').textContent = `${data.user_attempts || 0}회`;
+            
+            if (data.user_history && data.user_history.length > 0) {
+                const lastResult = data.user_history[data.user_history.length - 1];
+                document.getElementById('userStrikes').textContent = lastResult.strikes;
+                document.getElementById('userBalls').textContent = lastResult.balls;
+                document.getElementById('userLastGuess').textContent = lastResult.guess;
+                
+                // 사용자 기록 리스트 업데이트
+                updateHistoryList('userHistoryList', data.user_history);
+            }
+            
+            // AI 정보 업데이트
+            document.getElementById('aiAttempts').textContent = `${data.ai_attempts || 0}회`;
+            
+            if (data.ai_history && data.ai_history.length > 0) {
+                const lastResult = data.ai_history[data.ai_history.length - 1];
+                // 결과 입력 대기 중이면 표시
+                if (lastResult.waiting_for_result) {
+                    document.getElementById('aiStrikes').textContent = '?';
+                    document.getElementById('aiBalls').textContent = '?';
+                } else {
+                    document.getElementById('aiStrikes').textContent = lastResult.strikes;
+                    document.getElementById('aiBalls').textContent = lastResult.balls;
+                }
+                document.getElementById('aiLastGuess').textContent = lastResult.guess;
+                
+                // AI 기록 리스트 업데이트 (결과 입력 대기 중인 것은 제외)
+                const filteredHistory = data.ai_history.filter(h => !h.waiting_for_result);
+                updateHistoryList('aiHistoryList', filteredHistory);
+            }
+            
+            // 게임 상태 업데이트
+            const gameStatus = document.getElementById('gameStatus');
+            if (data.game_over) {
+                if (data.user_won) {
+                    gameStatus.innerHTML = '<div class="status-message status-win">🎉 사용자 승리! 🎉</div>';
+                } else if (data.ai_won) {
+                    gameStatus.innerHTML = '<div class="status-message status-lose">😢 AI 승리</div>';
+                }
+            } else if (data.mode === 'waiting') {
+                gameStatus.innerHTML = '<div class="status-message">게임 시작 대기 중...</div>';
+            } else if (data.mode === 'playing') {
+                gameStatus.innerHTML = '<div class="status-message">게임 진행 중!</div>';
+            }
+        }
+
+        // 기록 리스트 업데이트
+        function updateHistoryList(listId, history) {
+            const listElement = document.getElementById(listId);
+            listElement.innerHTML = '';
+            
+            // 최근 5개만 표시 (역순)
+            const recentHistory = history.slice(-5).reverse();
+            
+            recentHistory.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <span class="history-guess">${result.guess}</span>
+                    <span class="history-result">${result.strikes}S ${result.balls}B</span>
+                `;
+                listElement.appendChild(item);
+            });
+        }
+
+        // 게임 상태 조회
+        async function fetchGameState() {
+            try {
+                const response = await fetch('/api/game-state');
+                const data = await response.json();
+                if (data.success) {
+                    updateScoreboard(data);
+                    if (data.items) {
+                        updateItems(data.items);
+                    }
+                    if (data.achievements) {
+                        updateAchievements(data.achievements);
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching game state:', error);
+            }
+        }
+
+        // 아이템 업데이트
+        function updateItems(items) {
+            document.getElementById('hintCount').textContent = items.hint || 0;
+            
+            const itemsSection = document.getElementById('itemsSection');
+            if (items.hint > 0 && (currentGameLevel === 'normal' || currentGameLevel === 'hard')) {
+                itemsSection.style.display = 'block';
+            } else {
+                itemsSection.style.display = 'none';
+            }
+        }
+
+        // 힌트 표시
+        function displayHint(hintText) {
+            const hintSection = document.getElementById('hintDisplaySection');
+            const hintTextElement = document.getElementById('hintText');
+            
+            if (hintSection && hintTextElement) {
+                // 힌트 텍스트 파싱 (예: "1번째 자리는 5입니다!" -> "1번째 자리: 5")
+                let displayText = hintText;
+                const match = hintText.match(/(\d+)번째 자리는 (\d)입니다/);
+                if (match) {
+                    displayText = `${match[1]}번째 자리: ${match[2]}`;
+                }
+                
+                hintTextElement.textContent = displayText;
+                hintSection.style.display = 'block';
+                
+                // 애니메이션 효과
+                hintSection.style.animation = 'none';
+                setTimeout(() => {
+                    hintSection.style.animation = '';
+                }, 10);
+            }
+        }
+
+        // 아이템 사용
+        async function useItem(itemType) {
+            try {
+                const response = await fetch('/api/use-item', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ item: itemType })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    if (itemType === 'hint') {
+                        // 힌트를 전광판에 표시
+                        displayHint(data.hint);
+                        // 챗봇에도 메시지 추가
+                        addChatMessage(`💡 힌트를 확인해보세요!`, 'bot');
+                        // items 필드가 있으면 업데이트
+                        if (data.items) {
+                            updateItems(data.items);
+                        }
+                    }
+                } else {
+                    alert(data.message || '아이템 사용에 실패했습니다.');
+                }
+            } catch (error) {
+                console.error('Error using item:', error);
+                alert('아이템 사용 중 오류가 발생했습니다.');
+            }
+        }
+
+        // 업적 업데이트
+        function updateAchievements(achievements) {
+            if (achievements.genius) {
+                document.getElementById('achievementGenius').classList.add('achievement-unlocked');
+            }
+            if (achievements.win_streak >= 3) {
+                document.getElementById('achievementWinStreak').classList.add('achievement-unlocked');
+            }
+            if (achievements.no_hint) {
+                document.getElementById('achievementNoHint').classList.add('achievement-unlocked');
+            }
+        }
+
+        // 새 게임 시작
+        async function startNewGame(level = null, personality = null) {
+            try {
+                const levelToUse = level || currentGameLevel || 'normal';
+                const personalityToUse = personality || currentPersonality || 'normal';
+                
+                const response = await fetch('/api/new-game', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        level: levelToUse,
+                        personality: personalityToUse
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    userAnswerSet = false;
+                    gameOver = false;
+                    
+                    // 채팅 메시지 초기화
+                    chatMessages.innerHTML = `
+                        <div class="message bot-message">
+                            <div class="message-avatar">🤖</div>
+                            <div class="message-content">
+                                <p>새 게임이 시작되었습니다! 😊<br>
+                                마음속으로 ${data.digits}자리 숫자를 생각해주세요! ${data.level === 'easy' ? '(중복 허용)' : '(중복 없음)'}<br>
+                                AI가 먼저 당신의 숫자를 추측하고, 당신도 AI의 숫자를 맞춰보세요!</p>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // 첫 AI 추측 표시
+                    if (data.ai_first_guess && data.ai_first_guess.waiting_for_result) {
+                        setTimeout(() => {
+                            showAiResultInput(data.ai_first_guess.guess);
+                            addChatMessage(`🤖 AI 첫 추측: ${data.ai_first_guess.guess}\n💭 이 숫자에 대한 스트라이크와 볼을 입력해주세요!`, 'bot');
+                        }, 500);
+                    }
+                    
+                    // 입력 필드 업데이트
+                    if (data.ai_first_guess && data.ai_first_guess.waiting_for_result) {
+                        chatInput.placeholder = `AI 추측 결과를 입력하세요...`;
+                        chatInput.disabled = true;  // 결과 입력 UI가 보이므로 비활성화
+                    } else {
+                        chatInput.placeholder = `AI의 숫자를 맞추거나 메시지를 입력하세요...`;
+                    }
+                    chatInput.focus();
+                    
+                    // 홈런 애니메이션 오버레이 숨기기
+                    const animationOverlay = document.getElementById('homeRunAnimation');
+                    animationOverlay.classList.add('hidden');
+                    
+                    // 전광판 업데이트
+                    setTimeout(() => fetchGameState(), 100);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('서버 오류가 발생했습니다.');
+            }
+        }
+
+        // 챗봇 메시지 전송
+        async function sendChatMessage() {
+            const message = chatInput.value.trim();
+            
+            if (!message) {
+                return;
+            }
+
+            // 사용자 메시지 표시
+            addChatMessage(message, 'user');
+            chatInput.value = '';
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // 응답 타입에 따라 처리
+                    if (data.type === 'guess') {
+                        // 사용자가 AI 숫자 추측한 경우
+                        if (data.game_over) {
+                            gameOver = true;
+                            hideAiResultInput();
+                            if (data.user_won) {
+                                // 홈런 애니메이션 실행
+                                setTimeout(() => playHomeRunAnimation(), 500);
+                            }
+                        } else {
+                            // 다음 턴 확인
+                            if (data.turn === 'ai') {
+                                // AI 차례: AI가 사용자 숫자 맞추기 (자동으로 다음 추측)
+                                chatInput.disabled = true;
+                                chatSendBtn.disabled = true;
+                                hideAiResultInput();
+                                setTimeout(() => {
+                                    fetchNextAiGuess();
+                                }, 1500);
+                            } else if (data.turn === 'user') {
+                                // 사용자 차례: AI 숫자 맞추기
+                                chatInput.placeholder = `AI의 ${currentDigits}자리 숫자를 맞춰보세요!`;
+                                chatInput.disabled = false;
+                                chatSendBtn.disabled = false;
+                                hideAiResultInput();
+                            }
+                        }
+                    }
+                    
+                    addChatMessage(data.response, 'bot');
+                    
+                    // 전광판 즉시 업데이트
+                    setTimeout(() => fetchGameState(), 100);
+                } else {
+                    addChatMessage('죄송해요, 오류가 발생했어요. 다시 시도해주세요.', 'bot');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                addChatMessage('서버 오류가 발생했어요. 잠시 후 다시 시도해주세요.', 'bot');
+            }
+        }
+
+        // 채팅 메시지 추가
+        function addChatMessage(message, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            
+            const avatar = type === 'bot' ? '🤖' : '👤';
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">
+                    <p>${message.replace(/\n/g, '<br>')}</p>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 홈런 애니메이션 실행
+        function playHomeRunAnimation() {
+            const animationOverlay = document.getElementById('homeRunAnimation');
+            
+            // 오버레이 표시
+            animationOverlay.classList.remove('hidden');
+            
+            // 애니메이션 요소들 리셋 및 재시작
+            const ball = animationOverlay.querySelector('.ball');
+            const bat = animationOverlay.querySelector('.bat');
+            const person = animationOverlay.querySelector('.person');
+            
+            // 애니메이션 리셋
+            ball.style.animation = 'none';
+            bat.style.animation = 'none';
+            person.style.animation = 'none';
+            
+            // 리플로우 강제
+            void animationOverlay.offsetWidth;
+            
+            // 애니메이션 재시작
+            setTimeout(() => {
+                ball.style.animation = 'ballFly 3s ease-out forwards';
+                bat.style.animation = 'swingBat 0.8s ease-in-out';
+                person.style.animation = 'personJump 0.8s ease-in-out';
+            }, 10);
+            
+            // 애니메이션 종료 후 오버레이 숨기기
+            setTimeout(() => {
+                animationOverlay.classList.add('hidden');
+            }, 5000);
+        }
+
+        // 레벨 선택 버튼 이벤트
+        document.querySelectorAll('.btn-select-level').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const levelCard = this.closest('.level-card');
+                const level = levelCard.dataset.level;
+                selectLevel(level);
+            });
+        });
+
+        // 성격 선택 버튼 이벤트
+        document.querySelectorAll('.btn-select-personality').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const personalityCard = this.closest('.level-card');
+                const personality = personalityCard.dataset.personality;
+                selectPersonality(personality);
+            });
+        });
+
+        // 이벤트 리스너
+        chatSendBtn.addEventListener('click', sendChatMessage);
+        newGameBtn.addEventListener('click', () => {
+            levelSelectModal.classList.remove('hidden');
+            personalitySelectModal.classList.add('hidden');
+            mainContent.style.display = 'none';
+            currentGameLevel = null;
+            currentPersonality = null;
+        });
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendChatMessage();
+            }
+        });
+
+        // 숫자만 입력 허용 (선택적)
+        chatInput.addEventListener('input', (e) => {
+            // 숫자만 입력하도록 제한하지 않고 자유롭게 입력 가능
+        });
+
+        // AI 추측 결과 입력 UI 표시
+        function showAiResultInput(aiGuess) {
+            const aiResultInput = document.getElementById('aiResultInput');
+            const aiGuessNumber = document.getElementById('aiGuessNumber');
+            
+            aiGuessNumber.textContent = aiGuess;
+            aiResultInput.classList.remove('hidden');
+            
+            // 입력 필드 초기화
+            document.getElementById('strikesInput').value = 0;
+            document.getElementById('ballsInput').value = 0;
+            
+            // 챗봇 입력 비활성화
+            chatInput.disabled = true;
+            chatSendBtn.disabled = true;
+        }
+
+        // AI 추측 결과 입력 UI 숨기기
+        function hideAiResultInput() {
+            const aiResultInput = document.getElementById('aiResultInput');
+            aiResultInput.classList.add('hidden');
+            
+            // 챗봇 입력 활성화
+            chatInput.disabled = false;
+            chatSendBtn.disabled = false;
+        }
+
+        // AI 추측 결과 제출
+        async function submitAiResult() {
+            const aiGuessNumber = document.getElementById('aiGuessNumber').textContent;
+            const strikes = parseInt(document.getElementById('strikesInput').value) || 0;
+            const balls = parseInt(document.getElementById('ballsInput').value) || 0;
+            
+            if (strikes < 0 || balls < 0 || strikes + balls > currentDigits) {
+                alert('올바른 스트라이크/볼 값을 입력해주세요.');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/ai-guess-result', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        guess: aiGuessNumber,
+                        strikes: strikes,
+                        balls: balls
+                    })
+                });
+
+                const data = await response.json();
+
+                    if (data.success) {
+                        hideAiResultInput();
+                        
+                        // 결과 메시지 표시
+                        addChatMessage(data.message, 'bot');
+                        
+                        if (data.game_over) {
+                            gameOver = true;
+                            hideAiResultInput();
+                            if (data.ai_won) {
+                                addChatMessage('😢 AI가 당신의 숫자를 맞췄습니다! 다음엔 이겨보세요!', 'bot');
+                                setTimeout(() => {
+                                    addChatMessage('새 게임을 시작하려면 상단의 "새 게임" 버튼을 눌러주세요! 🎮', 'bot');
+                                }, 2000);
+                            }
+                        } else {
+                            // 게임 계속 진행
+                            // AI 추측 결과 입력 후, 다음은 사용자 차례 (AI의 숫자 맞추기)
+                            if (data.turn === 'user') {
+                                chatInput.placeholder = `AI의 ${currentDigits}자리 숫자를 맞춰보세요!`;
+                                chatInput.disabled = false;
+                                chatSendBtn.disabled = false;
+                                hideAiResultInput();
+                            }
+                        }
+                        
+                        // 전광판 업데이트
+                        setTimeout(() => fetchGameState(), 100);
+                    } else {
+                        alert(data.message || '오류가 발생했습니다.');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('서버 오류가 발생했습니다.');
+                }
+        }
+
+        // 다음 AI 추측 가져오기
+        async function fetchNextAiGuess() {
+            try {
+                const response = await fetch('/api/ai-next-guess', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.ai_guess) {
+                    const aiGuess = data.ai_guess;
+                    addChatMessage(`🤖 AI 추측: ${aiGuess.guess}`, 'bot');
+                    
+                    // AI 성격별 메시지
+                    if (data.personality_message) {
+                        addChatMessage(data.personality_message, 'bot');
+                    }
+                    
+                    // AI 추측 결과 입력 UI 표시
+                    if (aiGuess.waiting_for_result) {
+                        showAiResultInput(aiGuess.guess);
+                        addChatMessage(`💭 이 숫자에 대한 스트라이크와 볼을 입력해주세요!`, 'bot');
+                        // 입력 UI 표시하고 입력 필드 비활성화
+                        chatInput.disabled = true;
+                        chatSendBtn.disabled = true;
+                    }
+                } else if (!data.success && data.message) {
+                    // 오류 메시지 표시
+                    addChatMessage(`⚠️ ${data.message}`, 'bot');
+                    // 게임 상태 확인
+                    setTimeout(() => {
+                        fetchGameState().then(state => {
+                            if (!state.game_over && state.turn === 'ai') {
+                                // AI 차례이면 다시 추측 시도
+                                setTimeout(() => fetchNextAiGuess(), 1000);
+                            }
+                        });
+                    }, 1000);
+                }
+            } catch (error) {
+                console.error('Error fetching next AI guess:', error);
+                alert('다음 AI 추측을 가져오는 중 오류가 발생했습니다.');
+            }
+        }
+
+        // 결과 입력 버튼 이벤트
+        document.getElementById('submitResultBtn').addEventListener('click', submitAiResult);
+
+        // Enter 키로 결과 입력
+        document.getElementById('strikesInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('ballsInput').focus();
+            }
+        });
+
+        document.getElementById('ballsInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitAiResult();
+            }
+        });
+
+        // 초기 레벨 선택 모달 표시
+        if (!currentGameLevel) {
+            levelSelectModal.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
